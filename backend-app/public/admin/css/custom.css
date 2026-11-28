@@ -1,0 +1,50 @@
+/* =====================================
+   FOTO SISWA
+===================================== */
+
+.img-student {
+    width: 45px !important;
+    height: 45px !important;
+
+    min-width: 45px;
+    max-width: 45px;
+
+    min-height: 45px;
+    max-height: 45px;
+
+    object-fit: cover;
+    object-position: center;
+
+    border-radius: 50%;
+
+    display: block;
+    margin: 0 auto;
+
+    border: 2px solid #e3e6f0;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+}
+
+/* TABEL SISWA */
+
+.table-modern th,
+.table-modern td {
+    vertical-align: middle !important;
+}
+
+.table-modern td {
+    padding: 10px 12px;
+}
+
+/* KOLOM FOTO */
+
+.table-modern td:nth-child(6) {
+    width: 85px;
+    min-width: 85px;
+    text-align: center;
+}
+
+/* KOLOM AKSI */
+
+.table-modern td:last-child {
+    white-space: nowrap;
+}
