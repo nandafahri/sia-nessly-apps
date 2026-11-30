@@ -6,84 +6,16 @@ import 'package:sia_nessly/controllers/home_controller.dart';
 import 'package:sia_nessly/pages/home_page.dart';
 import 'package:sia_nessly/services/api_services.dart';
 
-/// Role portal yang ditampilkan pada halaman login.
-enum LoginRole { admin, guru, siswa }
-
-extension LoginRoleMetadata on LoginRole {
-  String get label => switch (this) {
-        LoginRole.admin => 'Admin',
-        LoginRole.guru => 'Guru',
-        LoginRole.siswa => 'Siswa',
-      };
-
-  String get portalBadge => switch (this) {
-        LoginRole.admin => 'PORTAL ADMIN',
-        LoginRole.guru => 'PORTAL GURU',
-        LoginRole.siswa => 'PORTAL SISWA',
-      };
-
-  String get subtitle => switch (this) {
-        LoginRole.admin => 'Masukan alamat email dan kata sandi admin Anda.',
-        LoginRole.guru =>
-          'Masukan NIP atau alamat email dan kata sandi guru Anda.',
-        LoginRole.siswa => 'Masukan NISN dan kata sandi siswa Anda.',
-      };
-
-  String get identifierLabel => switch (this) {
-        LoginRole.admin => 'ALAMAT EMAIL',
-        LoginRole.guru => 'NIP / ALAMAT EMAIL',
-        LoginRole.siswa => 'NOMOR INDUK (NISN)',
-      };
-
-  String get identifierHint => switch (this) {
-        LoginRole.admin => 'admin@sman1sliyeg.sch.id',
-        LoginRole.guru => 'guru@sman1sliyeg.sch.id',
-        LoginRole.siswa => 'Masukkan NISN Anda',
-      };
-
-  String get buttonText => switch (this) {
-        LoginRole.admin => 'Login Sebagai Admin',
-        LoginRole.guru => 'Login Sebagai Guru',
-        LoginRole.siswa => 'Login Sebagai Siswa',
-      };
-
-  IconData get tabIcon => switch (this) {
-        LoginRole.admin => Icons.manage_accounts_outlined,
-        LoginRole.guru => Icons.co_present_outlined,
-        LoginRole.siswa => Icons.school_outlined,
-      };
-
-  IconData get portalIcon => switch (this) {
-        LoginRole.admin => Icons.shield_outlined,
-        LoginRole.guru => Icons.co_present_outlined,
-        LoginRole.siswa => Icons.school_outlined,
-      };
-
-  IconData get fieldIcon => switch (this) {
-        LoginRole.admin => Icons.mail_outline_rounded,
-        LoginRole.guru => Icons.mail_outline_rounded,
-        LoginRole.siswa => Icons.badge_outlined,
-      };
-
-  TextInputType get keyboardType => switch (this) {
-        LoginRole.admin => TextInputType.emailAddress,
-        LoginRole.guru => TextInputType.emailAddress,
-        LoginRole.siswa => TextInputType.number,
-      };
-}
-
 class LoginController extends GetxController {
   static const String _rememberMeKey = 'remember_me';
   static const String _savedNisnKey = 'saved_nisn';
 
-  var selectedRole = LoginRole.siswa.obs;
   var nisn = ''.obs;
-  var identifier = ''.obs;
   var password = ''.obs;
   var loading = false.obs;
   var rememberMe = false.obs;
   var errorMessage = ''.obs;
-  var savedIdentifier = ''.obs;
+  var savedNisn = ''.obs;
 
   @override
   void onInit() {
@@ -104,8 +36,7 @@ class LoginController extends GetxController {
       rememberMe.value = isRemembered;
       if (isRemembered && storedNisn.isNotEmpty) {
         nisn.value = storedNisn;
-        identifier.value = storedNisn;
-        savedIdentifier.value = storedNisn;
+        savedNisn.value = storedNisn;
       }
     } catch (e) {
       debugPrint('LOAD SAVED CREDENTIALS ERROR: $e');
@@ -113,35 +44,13 @@ class LoginController extends GetxController {
   }
 
   // ==========================================
-  // PILIH ROLE & INPUT
+  // INPUT NISN DAN PASSWORD
   // ==========================================
 
-  void selectRole(LoginRole role) {
-    selectedRole.value = role;
-    errorMessage.value = '';
-    if (role == LoginRole.siswa && savedIdentifier.value.isNotEmpty) {
-      nisn.value = savedIdentifier.value;
-      identifier.value = savedIdentifier.value;
-    }
-  }
-
-  void setIdentifier(String value) {
-    final trimmed = value.trim();
-    identifier.value = trimmed;
-    if (selectedRole.value == LoginRole.siswa) {
-      nisn.value = trimmed;
-    }
-    if (errorMessage.value.isNotEmpty) {
-      errorMessage.value = '';
-    }
-  }
-
   void setNisn(String value) {
-    final trimmed = value.trim();
-    nisn.value = trimmed;
-    identifier.value = trimmed;
+    nisn.value = value.trim();
     if (errorMessage.value.isNotEmpty) {
-      errorMessage.value = '';
+      clearError();
     }
   }
 
@@ -150,7 +59,7 @@ class LoginController extends GetxController {
     // Password dapat mengandung spasi yang valid.
     password.value = value;
     if (errorMessage.value.isNotEmpty) {
-      errorMessage.value = '';
+      clearError();
     }
   }
 
@@ -175,37 +84,15 @@ class LoginController extends GetxController {
   }
 
   // ==========================================
-  // LOGIN
+  // LOGIN SISWA
   // ==========================================
 
   Future<void> login() async {
-    errorMessage.value = '';
+    clearError();
 
-    if (selectedRole.value != LoginRole.siswa) {
-      final activeIdentifier = identifier.value.trim();
-      if (activeIdentifier.isEmpty || password.value.isEmpty) {
-        _showError(
-          '${selectedRole.value == LoginRole.admin ? 'Alamat email' : 'NIP/Email'} dan kata sandi wajib diisi.',
-        );
-        return;
-      }
-      if (selectedRole.value == LoginRole.admin &&
-          !activeIdentifier.contains('@')) {
-        _showError('Format alamat email admin tidak valid.');
-        return;
-      }
-
-      _showError(
-        'Login ${selectedRole.value.label} hanya tersedia di Portal Web. Silakan pilih tab Siswa untuk login aplikasi.',
-      );
-      return;
-    }
-
-    final activeNisn =
-        (identifier.value.isNotEmpty ? identifier.value : nisn.value).trim();
-
+    final activeNisn = nisn.value.trim();
     if (activeNisn.isEmpty || password.value.isEmpty) {
-      _showError('NISN dan Kata Sandi wajib diisi.');
+      _showError('NISN dan Password wajib diisi.');
       return;
     }
 
@@ -236,7 +123,7 @@ class LoginController extends GetxController {
 
       if (statusCode != 200 || data['success'] != true) {
         final message =
-            data['message']?.toString() ?? 'NISN atau kata sandi salah.';
+            data['message']?.toString() ?? 'NISN atau password salah.';
 
         _showError(message);
         return;
@@ -319,7 +206,7 @@ class LoginController extends GetxController {
 
       if (e.toString().contains('SocketException')) {
         msg =
-            'Tidak dapat menghubungi server. Periksa jaringan dan koneksi API.';
+            'Tidak dapat menghubungi server. Periksa jaringan dan IP laptop.';
       } else if (e.toString().contains('TimeoutException')) {
         msg = 'Koneksi ke server terlalu lama. Silakan coba kembali.';
       } else if (e.toString().contains('FormatException')) {
@@ -339,10 +226,10 @@ class LoginController extends GetxController {
     await prefs.setBool(_rememberMeKey, rememberMe.value);
     if (rememberMe.value) {
       await prefs.setString(_savedNisnKey, nisnValue);
-      savedIdentifier.value = nisnValue;
+      savedNisn.value = nisnValue;
     } else {
       await prefs.remove(_savedNisnKey);
-      savedIdentifier.value = '';
+      savedNisn.value = '';
     }
   }
 
@@ -423,18 +310,18 @@ class LoginController extends GetxController {
 
   void _showError(String message) {
     errorMessage.value = message;
-    if (Get.overlayContext != null) {
+    if (!Get.testMode && Get.overlayContext != null) {
       Get.snackbar(
         'Login Gagal',
         message,
-        backgroundColor: const Color(0xFF991B1B).withOpacity(0.95),
+        backgroundColor: Colors.red.shade600,
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
-        margin: const EdgeInsets.all(15),
+        margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 3),
-        borderRadius: 12,
+        borderRadius: 14,
         icon: const Icon(
-          Icons.error_outline_rounded,
+          Icons.error_rounded,
           color: Colors.white,
         ),
       );
@@ -442,18 +329,18 @@ class LoginController extends GetxController {
   }
 
   void _showSuccess(String message) {
-    if (Get.overlayContext != null) {
+    if (!Get.testMode && Get.overlayContext != null) {
       Get.snackbar(
         'Berhasil',
         message,
-        backgroundColor: Colors.green.withOpacity(0.9),
+        backgroundColor: Colors.green.shade600,
         colorText: Colors.white,
         snackPosition: SnackPosition.TOP,
-        margin: const EdgeInsets.all(15),
+        margin: const EdgeInsets.all(16),
         duration: const Duration(seconds: 2),
-        borderRadius: 12,
+        borderRadius: 14,
         icon: const Icon(
-          Icons.check_circle_outline_rounded,
+          Icons.check_circle_rounded,
           color: Colors.white,
         ),
       );

@@ -1,5 +1,5 @@
 import 'dart:convert';
-
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -621,5 +621,52 @@ class ApiService {
       debugPrint("GET PROFILE ERROR: $e");
       rethrow;
     }
+  }
+
+  static Future<http.Response> sendPasswordResetCode({
+    required String email,
+    String purpose =
+        'change_password', // 'change_password' atau 'auth_verification'
+  }) async {
+    final url = Uri.parse('$baseUrl/siswa/send-reset-code');
+
+    return await http
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode({
+            'email': email,
+            'purpose': purpose,
+          }),
+        )
+        .timeout(requestTimeout);
+  }
+
+  static Future<http.Response> resetPasswordWithCode({
+    required String email,
+    required String code,
+    required String newPassword,
+    required String newPasswordConfirmation,
+  }) async {
+    final url = Uri.parse('$baseUrl/siswa/reset-password-code');
+
+    return await http
+        .post(
+          url,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+          body: jsonEncode({
+            'email': email,
+            'code': code,
+            'password': newPassword,
+            'password_confirmation': newPasswordConfirmation,
+          }),
+        )
+        .timeout(requestTimeout);
   }
 }

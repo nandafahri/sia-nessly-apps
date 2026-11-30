@@ -1,58 +1,125 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sia_nessly/services/api_services.dart';
+import 'dart:async';
 
 class AuthVerificationController extends GetxController {
-  var email = ''.obs;
-  var phone = ''.obs;
-  var isLoading = false.obs;
+  final email = ''.obs;
+  final uniqueCode = ''.obs;
+  final isLoading = false.obs;
+  final isCodeSent = false.obs;
+  final verifiedData = Rx<Map<String, dynamic>?>(null);
+  bool _isValidEmail(String value) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(value);
+  }
 
-  Future<void> verifyAccount() async {
-    // ================= VALIDASI =================
-    if (email.value.isEmpty || phone.value.isEmpty) {
-      _showError("Semua field harus diisi");
+  Map<String, dynamic> _parseBody(String body) {
+    if (body.trim().isEmpty) return <String, dynamic>{};
+    final decoded = jsonDecode(body);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  Future<void> sendUniqueCode() async {
+    final trimmedEmail = email.value.trim();
+
+    if (trimmedEmail.isEmpty) {
+      _showError('Email wajib diisi');
       return;
     }
 
-    if (!email.value.contains("@")) {
-      _showError("Format email tidak valid");
+    if (!_isValidEmail(trimmedEmail)) {
+      _showError('Format email tidak valid');
       return;
     }
 
     isLoading.value = true;
 
     try {
-      final res = await ApiService.verifyAccount(
-        email: email.value.trim(),
-        nomorTelepon: phone.value.trim(),
+      final res = await ApiService.sendPasswordResetCode(
+        email: trimmedEmail,
+        purpose: 'auth_verification',
       );
+      final data = _parseBody(res.body);
 
-      final data = res["body"];
-      final statusCode = res["statusCode"];
-
-      if (statusCode == 200 && data["success"] == true) {
+      if ((res.statusCode == 200 || res.statusCode == 201) &&
+          data['success'] != false) {
+        uniqueCode.value = '';
+        isCodeSent.value = true;
         _showSuccess(
-          "Verifikasi berhasil untuk ${data['data']['nama'] ?? 'Siswa'}",
+          data['message']?.toString() ??
+              'Kode unik verifikasi akun telah dikirim ke email Anda.',
         );
-
-        // === Redirect (opsional) ===
-        // Get.to(() => ResetPasswordPage(nisn: data['data']['nisn']));
       } else {
         _showError(
-          data["message"] ?? "Email atau Nomor Telepon tidak cocok",
+          data['message']?.toString() ?? 'Gagal mengirim kode unik.',
         );
       }
     } catch (e) {
-      _showError("Terjadi kesalahan koneksi");
+      debugPrint('SEND UNIQUE CODE ERROR: $e');
+      _showError('Terjadi kesalahan koneksi saat mengirim kode unik.');
+    } finally {
+      isLoading.value = false;
     }
-
-    isLoading.value = false;
   }
 
-  // ===================== SNACKBAR SUCCESS =====================
+  void backToEmailStep() {
+    isCodeSent.value = false;
+    uniqueCode.value = '';
+  }
+
+  Future<void> verifyUniqueCode() async {
+    final trimmedEmail = email.value.trim();
+    final trimmedCode = uniqueCode.value.trim();
+
+    if (trimmedEmail.isEmpty) {
+      _showError('Email tidak ditemukan. Silakan ulangi.');
+      isCodeSent.value = false;
+      return;
+    }
+
+    if (trimmedCode.isEmpty) {
+      _showError('Kode unik wajib diisi');
+      return;
+    }
+
+    isLoading.value = true;
+
+    try {
+      final res = await ApiService.postRequest(
+        '/siswa/verify-code',
+        {
+          'email': trimmedEmail,
+          'code': trimmedCode,
+        },
+      );
+
+      final bool isSuccess = res['success'] == true;
+
+      if (isSuccess) {
+        if (res['data'] is Map) {
+          verifiedData.value = Map<String, dynamic>.from(res['data'] as Map);
+        }
+        _showSuccess(
+          res['message']?.toString() ?? 'Autentikasi kode unik berhasil.',
+        );
+      } else {
+        _showError(
+          res['message']?.toString() ??
+              'Kode unik tidak valid atau kadaluarsa.',
+        );
+      }
+    } catch (e) {
+      debugPrint('VERIFY UNIQUE CODE ERROR: $e');
+      _showError('Terjadi kesalahan saat memverifikasi kode unik.');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   void _showSuccess(String message) {
     Get.snackbar(
-      "Berhasil",
+      'Berhasil',
       message,
       backgroundColor: Colors.green.shade600,
       colorText: Colors.white,
@@ -69,10 +136,9 @@ class AuthVerificationController extends GetxController {
     );
   }
 
-  // ===================== SNACKBAR ERROR =====================
   void _showError(String message) {
     Get.snackbar(
-      "Gagal",
+      'Gagal',
       message,
       backgroundColor: Colors.red.shade600,
       colorText: Colors.white,

@@ -17,51 +17,60 @@ class JadwalPage extends StatefulWidget {
 }
 
 class _JadwalPageState extends State<JadwalPage> {
-  final JadwalController c = Get.put(JadwalController());
+  late final JadwalController c;
 
   @override
   void initState() {
     super.initState();
+    c = Get.isRegistered<JadwalController>()
+        ? Get.find<JadwalController>()
+        : Get.put(JadwalController());
 
-    /// 🔥 RESET KE HARI INI SETIAP MASUK HALAMAN
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      c.onReady(); // ← PAKSA PANGGIL RESET
+      c.resetToToday();
     });
   }
 
   // ================= DAY SELECTOR =================
   Widget _buildDaySelector() {
-    return SizedBox(
-      height: 46,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        itemCount: c.days.length,
-        itemBuilder: (_, index) {
-          final day = c.days[index];
-          final isActive = c.selectedDay.value == day;
+    return Obx(() {
+      final activeDay = c.selectedDay.value;
 
-          return GestureDetector(
-            onTap: () => c.selectedDay.value = day,
-            child: Container(
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
+      return SizedBox(
+        height: 46,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          itemCount: c.days.length,
+          itemBuilder: (_, index) {
+            final day = c.days[index];
+            final isActive = activeDay == day;
+
+            return Padding(
+              padding: const EdgeInsets.only(right: 10),
+              child: Material(
                 color: isActive ? kPrimaryColor : Colors.white10,
                 borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                day,
-                style: TextStyle(
-                  color: isActive ? Colors.black : Colors.white70,
-                  fontWeight: FontWeight.w600,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => c.selectDay(day),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    alignment: Alignment.center,
+                    child: Text(
+                      day,
+                      style: TextStyle(
+                        color: isActive ? Colors.black : Colors.white70,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    });
   }
 
   // ================= JADWAL ITEM =================
@@ -117,6 +126,59 @@ class _JadwalPageState extends State<JadwalPage> {
           ],
         ],
       ),
+    );
+  }
+
+  // ================= EMPTY / ERROR STATE =================
+  Widget _buildEmptyState() {
+    final err = c.errorMessage.value;
+    final currentKelas = c.kelasId.value;
+    final dayName = c.selectedDay.value;
+
+    return ListView(
+      children: [
+        const SizedBox(height: 80),
+        Center(
+          child: Column(
+            children: [
+              Icon(
+                err.isNotEmpty ? Icons.error_outline : Icons.event_busy,
+                color: err.isNotEmpty ? Colors.redAccent : Colors.white54,
+                size: 42,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                err.isNotEmpty ? err : "Tidak ada jadwal pada hari $dayName",
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 15),
+              ),
+              if (currentKelas.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  "Kelas ID: $currentKelas • Total jadwal dimuat: ${c.jadwalList.length}",
+                  style: const TextStyle(color: Colors.white38, fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kPrimaryColor,
+                  foregroundColor: Colors.black,
+                ),
+                onPressed: () {
+                  if (c.kelasId.value.isEmpty) {
+                    c.loadInitialData();
+                  } else {
+                    c.fetchJadwal();
+                  }
+                },
+                icon: const Icon(Icons.refresh, size: 18),
+                label: const Text("Muat Ulang"),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -179,18 +241,24 @@ class _JadwalPageState extends State<JadwalPage> {
               _buildDaySelector(),
               const SizedBox(height: 20),
               Expanded(
-                child: c.filteredJadwal.isEmpty
-                    ? const Center(
-                        child: Text(
-                          "Tidak ada jadwal",
-                          style: TextStyle(color: Colors.white70),
+                child: RefreshIndicator(
+                  color: kPrimaryColor,
+                  backgroundColor: kCardColor,
+                  onRefresh: () async {
+                    if (c.kelasId.value.isEmpty) {
+                      await c.loadInitialData();
+                    } else {
+                      await c.fetchJadwal();
+                    }
+                  },
+                  child: c.filteredJadwal.isEmpty
+                      ? _buildEmptyState()
+                      : ListView.builder(
+                          itemCount: c.filteredJadwal.length,
+                          itemBuilder: (_, i) =>
+                              _buildJadwalItem(c.filteredJadwal[i]),
                         ),
-                      )
-                    : ListView.builder(
-                        itemCount: c.filteredJadwal.length,
-                        itemBuilder: (_, i) =>
-                            _buildJadwalItem(c.filteredJadwal[i]),
-                      ),
+                ),
               ),
             ],
           );

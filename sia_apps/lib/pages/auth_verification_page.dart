@@ -10,7 +10,9 @@ class AuthVerificationPage extends StatefulWidget {
 }
 
 class _AuthVerificationPageState extends State<AuthVerificationPage> {
-  late AuthVerificationController controller;
+  late final AuthVerificationController controller;
+  late final TextEditingController emailTextController;
+  late final TextEditingController codeTextController;
 
   static const Color backgroundColor = Color(0xFF0D0D0D);
   static const Color cardColor = Color(0xFF161616);
@@ -19,12 +21,22 @@ class _AuthVerificationPageState extends State<AuthVerificationPage> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(AuthVerificationController());
+    controller = Get.isRegistered<AuthVerificationController>()
+        ? Get.find<AuthVerificationController>()
+        : Get.put(AuthVerificationController());
+
+    emailTextController = TextEditingController(text: controller.email.value);
+    codeTextController =
+        TextEditingController(text: controller.uniqueCode.value);
   }
 
   @override
   void dispose() {
-    Get.delete<AuthVerificationController>();
+    emailTextController.dispose();
+    codeTextController.dispose();
+    if (Get.isRegistered<AuthVerificationController>()) {
+      Get.delete<AuthVerificationController>();
+    }
     super.dispose();
   }
 
@@ -32,6 +44,7 @@ class _AuthVerificationPageState extends State<AuthVerificationPage> {
     required String label,
     required String hint,
     required ValueChanged<String> onChanged,
+    TextEditingController? textController,
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Column(
@@ -47,6 +60,7 @@ class _AuthVerificationPageState extends State<AuthVerificationPage> {
         ),
         const SizedBox(height: 8),
         TextField(
+          controller: textController,
           keyboardType: keyboardType,
           style: const TextStyle(
             color: Colors.white,
@@ -79,6 +93,181 @@ class _AuthVerificationPageState extends State<AuthVerificationPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSubmitButton({
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return Obx(
+      () => SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton(
+          onPressed: controller.isLoading.value ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: accentColor,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: Colors.blueGrey,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: controller.isLoading.value
+              ? const SizedBox(
+                  width: 19,
+                  height: 19,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmailStep() {
+    return Column(
+      key: const ValueKey('auth_step_email'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Autentikasi Email',
+          style: TextStyle(
+            fontSize: 17,
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Masukkan email terdaftar untuk mengirimkan kode unik verifikasi.',
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.white54,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildInputField(
+                label: 'Email',
+                hint: 'Masukkan email',
+                textController: emailTextController,
+                keyboardType: TextInputType.emailAddress,
+                onChanged: (value) => controller.email.value = value,
+              ),
+              const SizedBox(height: 22),
+              _buildSubmitButton(
+                label: 'Kirimkan Kode Unik',
+                onPressed: controller.sendUniqueCode,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCodeStep() {
+    return Obx(
+      () => Column(
+        key: const ValueKey('auth_step_code'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Masukkan Kode Unik',
+            style: TextStyle(
+              fontSize: 17,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Kode unik telah dikirim ke ${controller.email.value.trim()}.',
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.white54,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildInputField(
+                  label: 'Kode Unik',
+                  hint: 'Masukkan kode unik dari email',
+                  textController: codeTextController,
+                  keyboardType: TextInputType.number,
+                  onChanged: (value) => controller.uniqueCode.value = value,
+                ),
+                const SizedBox(height: 22),
+                _buildSubmitButton(
+                  label: 'Verifikasi Kode Unik',
+                  onPressed: controller.verifyUniqueCode,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : () {
+                              codeTextController.clear();
+                              controller.backToEmailStep();
+                            },
+                      child: const Text(
+                        'Ganti Email',
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : controller.sendUniqueCode,
+                      child: const Text(
+                        'Kirim Ulang Kode',
+                        style: TextStyle(color: accentColor, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -131,105 +320,13 @@ class _AuthVerificationPageState extends State<AuthVerificationPage> {
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Verifikasi Akun Anda',
-                style: TextStyle(
-                  fontSize: 17,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Isi data di bawah untuk memverifikasi akun Anda.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white54,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // CARD FORM
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // EMAIL
-                    _buildInputField(
-                      label: 'Email',
-                      hint: 'Masukkan email',
-                      keyboardType: TextInputType.emailAddress,
-                      onChanged: (value) {
-                        controller.email.value = value;
-                      },
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    // NOMOR TELEPON
-                    _buildInputField(
-                      label: 'Nomor Telepon',
-                      hint: '08xxxxxxxxxx',
-                      keyboardType: TextInputType.phone,
-                      onChanged: (value) {
-                        controller.phone.value = value;
-                      },
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    // BUTTON VERIFIKASI
-                    Obx(
-                      () => SizedBox(
-                        width: double.infinity,
-                        height: 44,
-                        child: ElevatedButton(
-                          onPressed: controller.isLoading.value
-                              ? null
-                              : controller.verifyAccount,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: accentColor,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.blueGrey,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: controller.isLoading.value
-                              ? const SizedBox(
-                                  width: 19,
-                                  height: 19,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Verifikasi Akun',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: Obx(
+            () => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: controller.isCodeSent.value
+                  ? _buildCodeStep()
+                  : _buildEmailStep(),
+            ),
           ),
         ),
       ),

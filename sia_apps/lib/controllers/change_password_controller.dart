@@ -7,63 +7,162 @@ import 'package:sia_nessly/pages/login_page.dart';
 import 'package:sia_nessly/services/api_services.dart';
 
 class ChangePasswordController extends GetxController {
-  var isLoading = false.obs;
+  final isLoading = false.obs;
+  final isCodeSent = false.obs;
 
-  final oldPassCtrl = ''.obs;
+  final emailCtrl = ''.obs;
+  final uniqueCodeCtrl = ''.obs;
   final newPassCtrl = ''.obs;
+  final confirmPassCtrl = ''.obs;
 
-  Future<void> gantiPassword() async {
-    final prefs = await SharedPreferences.getInstance();
-    final nisn = prefs.getString("nisn");
+  @override
+  void onInit() {
+    super.onInit();
+    _prefillSavedEmail();
+  }
 
-    if (nisn == null) {
-      showError("NISN tidak ditemukan, silakan login ulang!");
+  Future<void> _prefillSavedEmail() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedEmail = prefs.getString('email')?.trim() ?? '';
+      if (savedEmail.isNotEmpty && emailCtrl.value.isEmpty) {
+        emailCtrl.value = savedEmail;
+      }
+    } catch (e) {
+      debugPrint('PREFILL EMAIL ERROR: $e');
+    }
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email);
+  }
+
+  Map<String, dynamic> _parseResponseBody(String body) {
+    if (body.trim().isEmpty) return <String, dynamic>{};
+    final decoded = jsonDecode(body);
+    return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+  }
+
+  Future<void> kirimKodeVerifikasi() async {
+    final email = emailCtrl.value.trim();
+
+    if (email.isEmpty) {
+      showError('Email wajib diisi.');
       return;
     }
 
-    if (oldPassCtrl.value.isEmpty || newPassCtrl.value.isEmpty) {
-      showError("Semua field wajib diisi");
-      return;
-    }
-
-    if (oldPassCtrl.value == newPassCtrl.value) {
-      showError("Password baru harus berbeda dari password lama");
-      return;
-    }
-
-    if (newPassCtrl.value.length < 6) {
-      showError("Password minimal 6 karakter");
+    if (!_isValidEmail(email)) {
+      showError('Format email tidak valid.');
       return;
     }
 
     isLoading.value = true;
 
-    final res = await ApiService.changePassword(
-      nisn: nisn,
-      oldPassword: oldPassCtrl.value,
-      newPassword: newPassCtrl.value,
-    );
+    try {
+      final res = await ApiService.sendPasswordResetCode(
+        email: email,
+        purpose: 'change_password',
+      );
+      final data = _parseResponseBody(res.body);
+      final statusCode = res.statusCode;
 
-    isLoading.value = false;
+      if ((statusCode == 200 || statusCode == 201) &&
+          data['success'] != false) {
+        uniqueCodeCtrl.value = '';
+        newPassCtrl.value = '';
+        confirmPassCtrl.value = '';
+        isCodeSent.value = true;
 
-    final data = jsonDecode(res.body);
-    final statusCode = res.statusCode;
-
-    if (statusCode == 200 && data["success"] == true) {
-      showSuccess(data["message"] ?? "Password berhasil diubah");
-
-      await prefs.remove("auth_token");
-      await prefs.remove("nisn");
-      Get.offAll(() => LoginPage());
-    } else {
-      showError(data["message"] ?? "Gagal mengganti password");
+        showSuccess(
+          data['message']?.toString() ??
+              'Kode unik verifikasi ganti password telah dikirim ke email Anda.',
+        );
+      } else {
+        showError(
+          data['message']?.toString() ?? 'Gagal mengirim kode verifikasi.',
+        );
+      }
+    } catch (e) {
+      debugPrint('SEND CODE ERROR: $e');
+      showError('Terjadi kesalahan saat mengirim kode ke email.');
+    } finally {
+      isLoading.value = false;
     }
   }
 
-  // ===================== SNACKBAR SUCCESS =====================
+  void kembaliKeEmail() {
+    isCodeSent.value = false;
+    uniqueCodeCtrl.value = '';
+  }
+
+  Future<void> gantiPasswordDenganKode() async {
+    final email = emailCtrl.value.trim();
+    final code = uniqueCodeCtrl.value.trim();
+    final newPass = newPassCtrl.value;
+    final confirmPass = confirmPassCtrl.value;
+
+    if (email.isEmpty) {
+      showError('Email tidak ditemukan. Silakan ulangi dari awal.');
+      isCodeSent.value = false;
+      return;
+    }
+
+    if (code.isEmpty || newPass.isEmpty || confirmPass.isEmpty) {
+      showError(
+        'Kode unik, password baru, dan konfirmasi password wajib diisi.',
+      );
+      return;
+    }
+
+    if (newPass.length < 6) {
+      showError('Password baru minimal 6 karakter.');
+      return;
+    }
+
+    if (newPass != confirmPass) {
+      showError('Konfirmasi password baru tidak cocok.');
+      return;
+    }
+
+    isLoading.value = true;
+
+    try {
+      final res = await ApiService.resetPasswordWithCode(
+        email: email,
+        code: code,
+        newPassword: newPass,
+        newPasswordConfirmation: confirmPass,
+      );
+
+      final data = _parseResponseBody(res.body);
+      final statusCode = res.statusCode;
+
+      if (statusCode == 200 && data['success'] != false) {
+        showSuccess(data['message']?.toString() ?? 'Password berhasil diubah.');
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('auth_token');
+        await prefs.remove('nisn');
+        await prefs.remove('email');
+        await prefs.remove('kelas_id');
+
+        Get.offAll(() => const LoginPage());
+      } else {
+        showError(
+          data['message']?.toString() ?? 'Kode unik salah atau kadaluarsa.',
+        );
+      }
+    } catch (e) {
+      debugPrint('RESET PASSWORD WITH CODE ERROR: $e');
+      showError('Terjadi kesalahan saat memperbarui password.');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
   void showSuccess(String message) {
     Get.snackbar(
-      "Berhasil",
+      'Berhasil',
       message,
       backgroundColor: Colors.green.shade600,
       colorText: Colors.white,
@@ -80,10 +179,9 @@ class ChangePasswordController extends GetxController {
     );
   }
 
-  // ===================== SNACKBAR ERROR =====================
   void showError(String message) {
     Get.snackbar(
-      "Gagal",
+      'Gagal',
       message,
       backgroundColor: Colors.red.shade600,
       colorText: Colors.white,

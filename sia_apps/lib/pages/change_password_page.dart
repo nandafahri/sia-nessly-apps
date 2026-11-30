@@ -10,7 +10,8 @@ class ChangePasswordPage extends StatefulWidget {
 }
 
 class _ChangePasswordPageState extends State<ChangePasswordPage> {
-  late ChangePasswordController controller;
+  late final ChangePasswordController controller;
+  late final TextEditingController emailTextCtrl;
 
   static const Color backgroundColor = Color(0xFF0D0D0D);
   static const Color cardColor = Color(0xFF161616);
@@ -19,13 +20,31 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(ChangePasswordController());
+    controller = Get.isRegistered<ChangePasswordController>()
+        ? Get.find<ChangePasswordController>()
+        : Get.put(ChangePasswordController());
+
+    emailTextCtrl = TextEditingController(text: controller.emailCtrl.value);
+    ever<String>(controller.emailCtrl, (val) {
+      if (emailTextCtrl.text != val) {
+        emailTextCtrl.text = val;
+      }
+    });
   }
 
-  Widget _buildPasswordField({
+  @override
+  void dispose() {
+    emailTextCtrl.dispose();
+    super.dispose();
+  }
+
+  Widget _buildInputField({
     required String label,
     required String hint,
     required ValueChanged<String> onChanged,
+    TextEditingController? textController,
+    TextInputType keyboardType = TextInputType.text,
+    bool obscureText = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,7 +59,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         ),
         const SizedBox(height: 8),
         TextField(
-          obscureText: true,
+          controller: textController,
+          keyboardType: keyboardType,
+          obscureText: obscureText,
           style: const TextStyle(
             color: Colors.white,
             fontSize: 14,
@@ -72,6 +93,191 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildSubmitButton({
+    required String text,
+    required VoidCallback onPressed,
+  }) {
+    return Obx(
+      () => SizedBox(
+        width: double.infinity,
+        height: 44,
+        child: ElevatedButton(
+          onPressed: controller.isLoading.value ? null : onPressed,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: accentColor,
+            foregroundColor: Colors.white,
+            disabledBackgroundColor: Colors.blueGrey,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+          child: controller.isLoading.value
+              ? const SizedBox(
+                  width: 19,
+                  height: 19,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : Text(
+                  text,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmailStep() {
+    return Column(
+      key: const ValueKey('step_email'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Verifikasi email Anda',
+          style: TextStyle(
+            fontSize: 17,
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Masukkan alamat email terdaftar untuk menerima kode unik verifikasi.',
+          style: TextStyle(
+            fontSize: 13,
+            color: Colors.white54,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildInputField(
+                label: 'Email',
+                hint: 'Masukkan email terdaftar',
+                textController: emailTextCtrl,
+                keyboardType: TextInputType.emailAddress,
+                onChanged: (value) => controller.emailCtrl.value = value,
+              ),
+              const SizedBox(height: 22),
+              _buildSubmitButton(
+                text: 'Kirim Kode Unik',
+                onPressed: controller.kirimKodeVerifikasi,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResetStep() {
+    return Obx(
+      () => Column(
+        key: const ValueKey('step_reset'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Masukkan kode unik & password baru',
+            style: TextStyle(
+              fontSize: 17,
+              color: Colors.white,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Kode unik telah dikirim ke ${controller.emailCtrl.value.trim()}.',
+            style: const TextStyle(
+              fontSize: 13,
+              color: Colors.white54,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildInputField(
+                  label: 'Kode Unik',
+                  hint: 'Masukkan kode unik dari email',
+                  onChanged: (value) => controller.uniqueCodeCtrl.value = value,
+                ),
+                const SizedBox(height: 16),
+                _buildInputField(
+                  label: 'Password Baru',
+                  hint: 'Masukkan password baru',
+                  obscureText: true,
+                  onChanged: (value) => controller.newPassCtrl.value = value,
+                ),
+                const SizedBox(height: 16),
+                _buildInputField(
+                  label: 'Konfirmasi Password Baru',
+                  hint: 'Ulangi password baru',
+                  obscureText: true,
+                  onChanged: (value) =>
+                      controller.confirmPassCtrl.value = value,
+                ),
+                const SizedBox(height: 22),
+                _buildSubmitButton(
+                  text: 'Simpan Password Baru',
+                  onPressed: controller.gantiPasswordDenganKode,
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    TextButton(
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : controller.kembaliKeEmail,
+                      child: const Text(
+                        'Ganti Email',
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: controller.isLoading.value
+                          ? null
+                          : controller.kirimKodeVerifikasi,
+                      child: const Text(
+                        'Kirim Ulang Kode',
+                        style: TextStyle(color: accentColor, fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -124,101 +330,13 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Perbarui keamanan akun Anda',
-                style: TextStyle(
-                  fontSize: 17,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Silakan masukkan password lama dan password baru.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.white54,
-                  height: 1.4,
-                ),
-              ),
-              const SizedBox(height: 18),
-
-              // CARD FORM
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white12),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildPasswordField(
-                      label: 'Password Lama',
-                      hint: 'Masukkan password lama',
-                      onChanged: (value) {
-                        controller.oldPassCtrl.value = value;
-                      },
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    _buildPasswordField(
-                      label: 'Password Baru',
-                      hint: 'Masukkan password baru',
-                      onChanged: (value) {
-                        controller.newPassCtrl.value = value;
-                      },
-                    ),
-
-                    const SizedBox(height: 22),
-
-                    // BUTTON SIMPAN
-                    Obx(
-                      () => SizedBox(
-                        width: double.infinity,
-                        height: 44,
-                        child: ElevatedButton(
-                          onPressed: controller.isLoading.value
-                              ? null
-                              : controller.gantiPassword,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: accentColor,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor: Colors.blueGrey,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                          ),
-                          child: controller.isLoading.value
-                              ? const SizedBox(
-                                  width: 19,
-                                  height: 19,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text(
-                                  'Simpan Perubahan',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          child: Obx(
+            () => AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: controller.isCodeSent.value
+                  ? _buildResetStep()
+                  : _buildEmailStep(),
+            ),
           ),
         ),
       ),
