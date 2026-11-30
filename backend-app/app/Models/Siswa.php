@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use App\Models\NilaiAkhir;
-class Siswa extends Model
+use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
+
+class Siswa extends Authenticatable
 {
-    use HasApiTokens, HasFactory;
+    use HasApiTokens, HasFactory, Notifiable;
+
     protected $table = 'siswa';
 
     protected $fillable = [
@@ -26,24 +27,21 @@ class Siswa extends Model
 
     protected $hidden = [
         'password',
+        'remember_token',
     ];
-
 
     public function kelas()
     {
         return $this->belongsTo(Kelas::class, 'kelas_id');
     }
 
+    public function absensi()
+    {
+        return $this->hasMany(Absensi::class, 'siswa_id');
+    }
 
-public function absensi()
-{
-    return $this->hasMany(\App\Models\Absensi::class, 'siswa_id');
-}
-
-public function nilaiAkhir()
-{
-    return $this->hasMany(\App\Models\NilaiAkhir::class);
-}
-
-
+    public function nilaiAkhir()
+    {
+        return $this->hasMany(NilaiAkhir::class);
+    }
 }

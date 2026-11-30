@@ -1,4 +1,3 @@
-
 @extends('admin.layouts.app')
 
 @section('content')
@@ -34,6 +33,7 @@
         border-radius: 6px;
         font-size: 14px;
         line-height: 1;
+        transition: all 0.2s ease-in-out;
     }
 
     .action-buttons .btn-action i {
@@ -51,10 +51,6 @@
         background-color: #c82333;
         border-color: #bd2130;
         transform: translateY(-2px);
-    }
-
-    .action-buttons .btn-action {
-        transition: all 0.2s ease-in-out;
     }
 
     /* Posisi isi tabel */
@@ -155,7 +151,7 @@
 
                 <thead class="thead-light">
                     <tr>
-                        <th>No.</th>
+                        <th style="width: 60px;">No.</th>
                         <th>Kelas</th>
                         <th>Mata Pelajaran</th>
                         <th>Hari</th>
@@ -168,7 +164,9 @@
 
                     @forelse ($jadwals as $j)
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
+                            <td>
+                                {{ method_exists($jadwals, 'firstItem') && $jadwals->firstItem() ? $jadwals->firstItem() + $loop->index : $loop->iteration }}
+                            </td>
 
                             <td>
                                 {{ $j->kelas->nama_kelas ?? '-' }}
@@ -183,7 +181,9 @@
                             </td>
 
                             <td>
-                                {{ $j->jam_mulai }} - {{ $j->jam_selesai }}
+                                {{ $j->jam_mulai ? \Carbon\Carbon::parse($j->jam_mulai)->format('H:i') : '-' }}
+                                -
+                                {{ $j->jam_selesai ? \Carbon\Carbon::parse($j->jam_selesai)->format('H:i') : '-' }}
                             </td>
 
                             {{-- KOLOM AKSI --}}
@@ -257,7 +257,6 @@
 </div>
 
 @endsection
-
 
 {{-- SWEETALERT DELETE SCRIPT --}}
 @push('scripts')

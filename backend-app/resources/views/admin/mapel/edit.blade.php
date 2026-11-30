@@ -6,7 +6,7 @@
 
 <div class="card shadow mb-4">
     <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary">Form Edit Mapel</h6>
+        <h6 class="m-0 font-weight-bold text-primary">Form Edit Mata Pelajaran</h6>
     </div>
 
     <div class="card-body">
@@ -14,28 +14,51 @@
             @csrf
             @method('PUT')
 
-            <div class="mb-3">
-                <label class="form-label">Nama Mata Pelajaran</label>
-                <input type="text" name="nama" class="form-control" value="{{ old('nama', $mapel->nama) }}" required>
+            {{-- NAMA MAPEL --}}
+            <div class="form-group">
+                <label for="nama">Nama Mata Pelajaran <span class="text-danger">*</span></label>
+                <input
+                    type="text"
+                    name="nama"
+                    id="nama"
+                    class="form-control @error('nama') is-invalid @enderror"
+                    placeholder="Contoh: Matematika"
+                    value="{{ old('nama', $mapel->nama) }}"
+                    required
+                >
+                @error('nama')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
-            <div class="mb-3">
-                <label class="form-label">Guru Pengampu</label>
-                <select name="guru_id" class="form-control" required>
-                    <option value="">Pilih Guru</option>
-                    @foreach($gurus as $guru)
-                        <option value="{{ $guru->id }}" {{ $mapel->guru_id == $guru->id ? 'selected' : '' }}>
-                            {{ $guru->nama }}
+
+            {{-- GURU PENGAJAR --}}
+            <div class="form-group">
+                <label for="guru_id">Guru Pengajar</label>
+                <select
+                    name="guru_id"
+                    id="guru_id"
+                    class="form-control @error('guru_id') is-invalid @enderror"
+                >
+                    <option value="">-- Pilih Guru Pengajar --</option>
+                    @foreach ($gurus as $guru)
+                        <option value="{{ $guru->id }}" {{ old('guru_id', $mapel->guru_id) == $guru->id ? 'selected' : '' }}>
+                            {{ $guru->nama }} {{ $guru->nip ? '(' . $guru->nip . ')' : '' }}
                         </option>
                     @endforeach
                 </select>
+                @error('guru_id')
+                    <div class="invalid-feedback">{{ $message }}</div>
+                @enderror
             </div>
 
-            <a href="{{ route('admin.mapel.index') }}" class="btn btn-secondary">
-                <i class="fas fa-times"></i> Batal
-            </a>
-            <button class="btn btn-primary">
-                <i class="fas fa-save"></i> Update
-            </button>
+            <div class="mt-4">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-1"></i> Update
+                </button>
+                <a href="{{ route('admin.mapel.index') }}" class="btn btn-secondary ml-1">
+                    Batal
+                </a>
+            </div>
         </form>
     </div>
 </div>

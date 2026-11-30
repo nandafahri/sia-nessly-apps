@@ -12,6 +12,7 @@ class MapelController extends Controller
 {
     use LogsActivity;
 
+
     public function index(Request $request)
     {
         $query = Mapel::with('guru');
@@ -58,20 +59,21 @@ class MapelController extends Controller
     }
 
     public function update(Request $request, $id)
-    {
-        $request->validate([
-            'nama' => 'required|string|max:255',
-            'guru_id' => 'nullable|exists:gurus,id',
-        ]);
+        {
+            $request->validate([
+                'nama' => 'required|string|max:255',
+                'guru_id' => 'nullable|exists:gurus,id',
+            ]);
 
-        $mapel = Mapel::findOrFail($id);
-        $mapel->update($request->only(['nama','guru_id']));
+            $mapel = Mapel::findOrFail($id);
+            $mapel->update($request->only(['nama', 'guru_id']));
+            $mapel->load('guru');
 
-        $guruName = $mapel->guru ? $mapel->guru->nama : 'Tanpa Guru';
-        $this->logActivity("Admin memperbarui mapel \"{$mapel->nama}\" dengan guru pengajar \"{$guruName}\"");
+            $guruName = $mapel->guru ? $mapel->guru->nama : 'Tanpa Guru';
+            $this->logActivity("Admin memperbarui mapel \"{$mapel->nama}\" dengan guru pengajar \"{$guruName}\"");
 
-        return redirect()->route('admin.mapel.index')->with('success', 'Mata Pelajaran Berhasil Diupdate!');
-    }
+            return redirect()->route('admin.mapel.index')->with('success', 'Mata Pelajaran Berhasil Diupdate!');
+        }
 
     public function destroy($id)
     {

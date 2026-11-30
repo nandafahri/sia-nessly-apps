@@ -1,43 +1,51 @@
-<nav class="navbar navbar-expand topbar-modern mb-4 static-top">
+<nav class="navbar navbar-expand navbar-light bg-white topbar topbar-modern mb-4 static-top shadow-sm">
 
-    <!-- Sidebar Toggle (Mobile) -->
+    {{-- Sidebar Toggle (Mobile) --}}
     <button id="sidebarToggleTop" class="btn btn-link d-md-none rounded-circle mr-3">
         <i class="fa fa-bars"></i>
     </button>
+
+    {{-- Badge Identitas Sekolah (Sama dengan Topbar Siswa) --}}
+    <div class="d-none d-sm-inline-block mr-auto ml-md-3 my-2 my-md-0">
+        <span class="badge badge-primary px-3 py-2" style="border-radius: 999px; font-size: 0.8rem;">
+            <i class="fas fa-graduation-cap mr-1"></i> SMA Negeri 1 Sliyeg
+        </span>
+    </div>
 
     <ul class="navbar-nav ml-auto align-items-center">
 
         <div class="topbar-divider d-none d-sm-block"></div>
 
-        <!-- User Dropdown -->
+        {{-- User Dropdown --}}
         <li class="nav-item dropdown no-arrow">
             <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" id="userDropdown" role="button"
-                data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+               data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
 
-                <span class="mr-2 d-none d-lg-inline username">
+                <span class="mr-2 d-none d-lg-inline text-gray-800 font-weight-bold user-name-label">
                     {{ Auth::guard('admin')->user()->name }}
                 </span>
 
-                <!-- Foto Profil Modern -->
                 <img class="img-profile rounded-circle"
-                     src="{{ Auth::guard('admin')->user()->foto_profil 
+                     src="{{ Auth::guard('admin')->user()->foto_profil
                         ? asset('profile_photos/' . Auth::guard('admin')->user()->foto_profil)
-                        : asset('admin/img/undraw_profile.svg') }}">
+                        : asset('admin/img/undraw_profile.svg') }}"
+                     alt="Foto Profil">
             </a>
 
-            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
+            <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in user-dropdown-menu"
                  aria-labelledby="userDropdown">
 
-                <a class="dropdown-item" href="{{ route('admin.profile.show') }}">
-                    <i class="fas fa-user fa-sm fa-fw mr-2 text-gray-400"></i>
+                <a class="dropdown-item text-gray-800" href="{{ route('admin.profile.show') }}">
+                    <i class="fas fa-user fa-fw mr-2 text-primary"></i>
                     Profil
                 </a>
 
-                <div class="dropdown-divider"></div>
+                <div class="dropdown-divider my-1"></div>
 
-                <a class="dropdown-item" href="#" data-toggle="modal" data-target="#logoutModal">
-                    <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
-                    Logout
+                {{-- Tampilan Logout Sama dengan Web Siswa --}}
+                <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-target="#logoutModal">
+                    <i class="fas fa-sign-out-alt fa-fw mr-2 text-danger"></i>
+                    Keluar
                 </a>
             </div>
         </li>
@@ -47,52 +55,47 @@
 </nav>
 
 <style>
-    /* Topbar Modern */
-.topbar-modern {
-    background: #ffffff;
-    border-bottom: 1px solid #e4e6ef;
-    height: 64px;
-    box-shadow: 0px 2px 10px rgba(0,0,0,0.04);
-}
+    /* Tinggi & Shadow Topbar disamakan dengan Web Siswa (4.375rem / 70px) */
+    .topbar-modern {
+        background-color: #ffffff;
+        border-bottom: 1px solid #e3e6f0;
+        height: 4.375rem;
+    }
 
-/* Nama user */
-.topbar-modern .username {
-    font-weight: 600;
-    color: #4a4a4a !important;
-    font-size: 15px;
-}
+    /* Ukuran & Ketebalan Nama Admin */
+    .topbar-modern .nav-item .nav-link .user-name-label {
+        font-size: 0.95rem;
+    }
 
-/* Foto Profil */
-.topbar-modern .img-profile {
-    width: 38px;
-    height: 38px;
-    object-fit: cover;
-    border: 2px solid #e4e6ef;
-}
+    /* Ukuran Foto Profil (40px x 40px) */
+    .topbar-modern .nav-item .nav-link .img-profile {
+        width: 40px;
+        height: 40px;
+        object-fit: cover;
+        border: 2px solid #eaecf4;
+    }
 
-/* Dropdown menu */
-.navbar .dropdown-menu {
-    border-radius: 10px;
-    padding: 8px 0;
-    border: 1px solid #e5e7eb;
-}
+    /* Ukuran & Radius Dropdown Akun */
+    .topbar-modern .user-dropdown-menu {
+        min-width: 215px;
+        border-radius: 0.75rem;
+        padding: 0.5rem 0;
+        border: 1px solid #e5e7eb;
+    }
 
-/* Dropdown Item Modern */
-.dropdown-item {
-    font-size: 14px;
-    padding: 10px 18px;
-    transition: 0.2s;
-}
+    /* Ukuran Item di Dalam Dropdown */
+    .topbar-modern .user-dropdown-menu .dropdown-item {
+        font-size: 0.92rem;
+        padding: 0.55rem 1.15rem;
+        font-weight: 600;
+        transition: background-color 0.2s ease;
+    }
 
-.dropdown-item:hover {
-    background: #f2f4f8;
-    color: #000;
-}
+    .topbar-modern .user-dropdown-menu .dropdown-item:hover {
+        background-color: #f8f9fc;
+    }
 
-/* Divider */
-.topbar-divider {
-    border-left: 1px solid #d1d3e2;
-    margin: 0 10px;
-}
-
+    .topbar-modern .user-dropdown-menu .dropdown-item.text-danger:hover {
+        background-color: rgba(231, 74, 59, 0.08);
+    }
 </style>

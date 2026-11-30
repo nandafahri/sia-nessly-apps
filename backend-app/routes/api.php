@@ -21,6 +21,9 @@ Route::put('/siswa/update-email', [SiswaAuthController::class, 'updateEmail']);
 Route::get('/notifikasi', [NotifikasiController::class, 'index']);
 Route::get('/pesan-hari-ini', [PesanHarianController::class, 'apiGetLatest']);
 Route::get('/nilai-akhir', [NilaiAkhirController::class, 'index']);
+Route::post('/siswa/send-reset-code', [SiswaAuthController::class, 'sendResetCode']);
+Route::post('/siswa/verify-code', [SiswaAuthController::class, 'verifyResetCode']);
+Route::post('/siswa/reset-password-code', [SiswaAuthController::class, 'resetPasswordWithCode']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/absen/{qrToken}', [AbsenApiController::class, 'absen']);
