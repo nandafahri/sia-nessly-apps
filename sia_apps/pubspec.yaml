@@ -79,6 +79,7 @@ flutter:
   # see https://flutter.dev/to/font-from-package
   assets:
     - assets/logo_sma.png
+    - assets/bg_school.jpg
     - assets/raport.png
     - assets/absen.png
     - assets/info.png
